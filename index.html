@@ -245,6 +245,16 @@ body {
 .task-check.checked::after { content: ''; display: block; width: 6px; height: 6px; background: #fff; border-radius: 50%; }
 .task-text { flex: 1; font-size: 14px; color: var(--ink); }
 .task-row.done .task-text { text-decoration: line-through; color: var(--ink3); }
+.task-remove {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: none; background: transparent; color: var(--ink3);
+  font-size: 16px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; opacity: 0; transition: all 0.15s;
+  padding: 0;
+}
+.task-row:hover .task-remove { opacity: 1; }
+.task-remove:hover { background: #fce8e8; color: var(--accent); }
 .subject-tag {
   font-size: 11px; font-weight: 500; padding: 3px 9px;
   border-radius: 100px; flex-shrink: 0;
@@ -843,18 +853,24 @@ let streak = 0, lastCheckinDate = '', userStyle = '';
 
 const tasks = {
   must: [
-    { text: 'Bio IA — write section 3 (analysis)', subject: 'bio', done: false },
-    { text: 'Math HL — Nov 2023 past paper P2', subject: 'math', done: false },
-    { text: 'TOK essay — 200-word plan', subject: 'tok', done: false }
+    { text: 'Bio IA — write section 3 (analysis)', subject: 'bio', done: false, example: true },
+    { text: 'Math HL — Nov 2023 past paper P2', subject: 'math', done: false, example: true },
+    { text: 'TOK essay — 200-word plan', subject: 'tok', done: false, example: true }
   ],
   nice: [
-    { text: 'Review History notes — Cold War', subject: 'hist', done: false },
-    { text: 'English unseen commentary practice', subject: 'eng', done: false }
+    { text: 'Review History notes — Cold War', subject: 'hist', done: false, example: true },
+    { text: 'English unseen commentary practice', subject: 'eng', done: false, example: true }
   ],
   later: [
-    { text: 'EE — bibliography cleanup', subject: 'ee', done: false }
+    { text: 'EE — bibliography cleanup', subject: 'ee', done: false, example: true }
   ]
 };
+
+function removeTask(bucket, i) {
+  tasks[bucket].splice(i, 1);
+  renderTasks();
+  save();
+}
 
 function renderTasks() {
   ['must', 'nice', 'later'].forEach(bucket => {
@@ -864,10 +880,12 @@ function renderTasks() {
     tasks[bucket].forEach((t, i) => {
       const row = document.createElement('div');
       row.className = 'task-row' + (t.done ? ' done' : '');
+      const egLabel = t.example ? `<span style="font-size:10px;font-weight:500;color:var(--ink3);background:var(--surface2);padding:2px 6px;border-radius:4px;margin-right:6px;flex-shrink:0">eg.</span>` : '';
       row.innerHTML = `
         <div class="task-check ${t.done ? 'checked' : ''}" onclick="toggleTask('${bucket}',${i})"></div>
-        <span class="task-text">${t.text}</span>
+        ${egLabel}<span class="task-text">${t.text}</span>
         <span class="subject-tag tag-${t.subject}">${t.subject.toUpperCase()}</span>
+        <button class="task-remove" onclick="removeTask('${bucket}',${i})" title="Remove task">×</button>
       `;
       el.appendChild(row);
     });
@@ -933,6 +951,11 @@ function renderGrid() {
   renderWeekProgressEl('weekProgressGrid');
 }
 
+function removeFlowTask(bucket, i) {
+  tasks[bucket].splice(i, 1);
+  renderFlow(); renderTasks(); save();
+}
+
 function renderFlow() {
   ['must','nice','later'].forEach(bucket => {
     const cap = bucket.charAt(0).toUpperCase() + bucket.slice(1);
@@ -943,7 +966,8 @@ function renderFlow() {
     tasks[bucket].forEach((t, i) => {
       const card = document.createElement('div');
       card.style.cssText = `padding:12px 14px;border:1px solid var(--border2);border-radius:var(--radius-sm);background:var(--bg);display:flex;align-items:flex-start;gap:10px`;
-      card.innerHTML = `<div class="task-check ${t.done?'checked':''}" onclick="toggleFlowTask('${bucket}',${i})" style="margin-top:2px;flex-shrink:0"></div><div style="flex:1"><div style="font-size:13px;${t.done?'text-decoration:line-through;color:var(--ink3)':'color:var(--ink)'};line-height:1.4">${t.text}</div><span class="subject-tag tag-${t.subject}" style="margin-top:5px;display:inline-block">${t.subject.toUpperCase()}</span></div>`;
+      const egLabel = t.example ? `<span style="font-size:10px;font-weight:500;color:var(--ink3);background:var(--surface2);padding:2px 6px;border-radius:4px;margin-top:2px;flex-shrink:0">eg.</span>` : '';
+      card.innerHTML = `<div class="task-check ${t.done?'checked':''}" onclick="toggleFlowTask('${bucket}',${i})" style="margin-top:2px;flex-shrink:0"></div><div style="flex:1">${egLabel}<div style="font-size:13px;${t.done?'text-decoration:line-through;color:var(--ink3)':'color:var(--ink)'};line-height:1.4">${t.text}</div><span class="subject-tag tag-${t.subject}" style="margin-top:5px;display:inline-block">${t.subject.toUpperCase()}</span></div><button class="task-remove" onclick="removeFlowTask('${bucket}',${i})" title="Remove task" style="opacity:1;margin-top:1px">×</button>`;
       el.appendChild(card);
     });
     if (countEl) countEl.textContent = tasks[bucket].filter(t => !t.done).length;
